@@ -1,0 +1,17 @@
+# Maven build output
+posts-publisher/target/
+
+# Credentials — never commit
+posts-publisher/.env
+
+# TLS certificates
+posts-publisher/certs/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

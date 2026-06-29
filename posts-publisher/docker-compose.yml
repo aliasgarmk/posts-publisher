@@ -1,0 +1,46 @@
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - posts-publisher
+    restart: unless-stopped
+
+  posts-publisher:
+    build: .
+    image: posts-publisher:latest
+    expose:
+      - "8080"                   # internal only — nginx proxies to this
+    volumes:
+      # Mount the Future/ folder (content + tracker.md) into the container.
+      # Path is relative to this docker-compose.yml file.
+      - type: bind
+        source: ../../Future
+        target: /data/posts
+      # Persist H2 database across container restarts.
+      - h2-data:/root/.posts-publisher
+    environment:
+      POSTS_CONTENT_DIR: /data/posts
+      POSTS_TRACKER_FILE: /data/posts/tracker.md
+      # API credentials — set values in .env (copy from .env.example)
+      LINKEDIN_ACCESS_TOKEN: ${LINKEDIN_ACCESS_TOKEN:-}
+      LINKEDIN_AUTHOR_URN: ${LINKEDIN_AUTHOR_URN:-}
+      LINKEDIN_TOPMATE_URL: ${LINKEDIN_TOPMATE_URL:-}
+      LINKEDIN_GUMROAD_URL: ${LINKEDIN_GUMROAD_URL:-}
+      LINKEDIN_API_VERSION: ${LINKEDIN_API_VERSION:-202602}
+
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/ > /dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  h2-data:

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Posts Publisher</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f4f6f8;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        /* ── Header ── */
+        .header {
+            background: #1a1a2e;
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: 0.3px; }
+        .header .date { font-size: 0.82rem; opacity: 0.75; }
+
+        /* ── Main layout ── */
+        .container { padding: 20px 24px; }
+
+        /* ── Alerts ── */
+        .alert {
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 0.85rem;
+            border-left: 4px solid;
+        }
+        .alert-error   { background: #fdecea; color: #b71c1c; border-color: #b71c1c; }
+        .alert-success { background: #e8f5e9; color: #1b5e20; border-color: #2e7d32; }
+        .alert-info    { background: #fff8e1; color: #e65100; border-color: #f57c00; }
+
+        /* ── Stats row ── */
+        .stats { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .stat-card {
+            background: #fff;
+            border: 1px solid #dde1e7;
+            border-radius: 8px;
+            padding: 10px 16px;
+            min-width: 100px;
+        }
+        .stat-card .label { font-size: 0.75rem; color: #777; margin-bottom: 2px; }
+        .stat-card .value { font-size: 1.5rem; font-weight: 700; color: #1a1a2e; }
+
+        /* ── Table ── */
+        .table-wrap {
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #dde1e7;
+            overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        thead tr { background: #1a1a2e; }
+        th {
+            padding: 10px 12px;
+            color: #c8d0e0;
+            font-weight: 500;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            text-align: left;
+        }
+        td { padding: 8px 12px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #f8f9fb; }
+        tr.today-row { background: #e8f4fd !important; }
+        tr.today-row:hover { background: #d0eaf9 !important; }
+
+        /* ── Cell types ── */
+        .col-num   { color: #aaa; font-size: 0.8rem; text-align: right; width: 32px; }
+        .col-date  { white-space: nowrap; font-size: 0.82rem; color: #555; }
+        .col-topic { max-width: 260px; }
+        .col-topic span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .col-promo { text-align: center; width: 44px; }
+        .promo-star { color: #f9a825; font-size: 1rem; }
+        .platform-cell { text-align: center; min-width: 90px; }
+
+        /* ── Badges ── */
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 12px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .badge-ok       { background: #e8f5e9; color: #2e7d32; }
+        .badge-fail     { background: #fdecea; color: #c62828; cursor: help; }
+        .badge-progress { background: #fff8e1; color: #e65100; }
+
+        /* ── Buttons ── */
+        .btn-reset {
+            padding: 2px 6px;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            background: #fff;
+            color: #777;
+            cursor: pointer;
+            font-size: 0.8rem;
+            line-height: 1;
+        }
+        .btn-reset:hover { background: #f0f0f0; color: #333; }
+
+        .btn-post, .btn-copy {
+            padding: 4px 11px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: opacity 0.15s;
+        }
+        .btn-post        { background: #1976d2; color: #fff; }
+        .btn-post:hover  { opacity: 0.88; }
+        .btn-copy        { background: #7b1fa2; color: #fff; }
+        .btn-copy:hover  { opacity: 0.88; }
+
+        form { display: inline; }
+
+        /* ── Platform column header colours ── */
+        .th-li  { color: #0e76a8; }
+        .th-hn  { color: #2962ff; }
+        .th-dt  { color: #0a0a0a; }
+        .th-med { color: #02b875; }
+        .th-qr  { color: #b92b27; }
+        .th-gr  { color: #ff90e8; }
+
+        /* ── Empty state ── */
+        .empty { padding: 40px; text-align: center; color: #999; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Content Publisher Dashboard</h1>
+    <span class="date"
+          th:text="${'Today: ' + #temporals.format(today, 'EEE, MMM d yyyy')}">
+        Today: Mon, Jul 6 2026
+    </span>
+</div>
+
+<div class="container">
+
+    <!-- Tracker error banner -->
+    <div th:if="${errorMessage}" class="alert alert-error">
+        <strong>Tracker Error &mdash;</strong>
+        <span th:text="${errorMessage}"></span>
+    </div>
+
+    <!-- Flash messages (from redirect) -->
+    <div th:if="${flashSuccess}" class="alert alert-success" th:text="${flashSuccess}"></div>
+    <div th:if="${flashError}"   class="alert alert-info"    th:text="${flashError}"></div>
+
+    <!-- Stats -->
+    <div class="stats" th:if="${rows != null}">
+        <div class="stat-card">
+            <div class="label">Total Posts</div>
+            <div class="value" th:text="${rows.size()}">24</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Today</div>
+            <div class="value" th:text="${todayCount}">1</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Promo</div>
+            <div class="value" th:text="${promoCount}">8</div>
+        </div>
+    </div>
+
+    <!-- Main table -->
+    <div class="table-wrap" th:if="${rows != null and !rows.isEmpty()}">
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-num">#</th>
+                    <th>Date</th>
+                    <th>Topic</th>
+                    <th class="col-promo" title="Promotional post">&#9733;</th>
+                    <th class="th-li">LinkedIn</th>
+                    <th class="th-hn">Hashnode</th>
+                    <th class="th-dt">Dev.to</th>
+                    <th class="th-med">Medium</th>
+                    <th class="th-qr">Quora</th>
+                    <th class="th-gr">Gumroad</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="row : ${rows}"
+                    th:classappend="${row.today()} ? 'today-row'">
+
+                    <td class="col-num" th:text="${row.entry().number()}">1</td>
+
+                    <td class="col-date"
+                        th:text="${#temporals.format(row.entry().assignedDate(), 'MMM d')}">
+                        Jul 6
+                    </td>
+
+                    <td class="col-topic">
+                        <span th:text="${row.entry().topic()}"
+                              th:title="${row.entry().topic()}">
+                            Topic title here
+                        </span>
+                    </td>
+
+                    <td class="col-promo">
+                        <span th:if="${row.entry().promo()}"
+                              class="promo-star" title="Promo post">&#9733;</span>
+                    </td>
+
+                    <!-- LinkedIn -->
+                    <td th:replace="~{fragments :: cell(
+                            ${row.linkedin()},
+                            ${row.entry().slug()},
+                            'LINKEDIN',
+                            false)}"></td>
+
+                    <!-- Hashnode -->
+                    <td th:replace="~{fragments :: cell(
+                            ${row.hashnode()},
+                            ${row.entry().slug()},
+                            'HASHNODE',
+                            true)}"></td>
+
+                    <!-- Dev.to -->
+                    <td th:replace="~{fragments :: cell(
+                            ${row.devto()},
+                            ${row.entry().slug()},
+                            'DEVTO',
+                            true)}"></td>
+
+                    <!-- Medium -->
+                    <td th:replace="~{fragments :: cell(
+                            ${row.medium()},
+                            ${row.entry().slug()},
+                            'MEDIUM',
+                            true)}"></td>
+
+                    <!-- Quora -->
+                    <td th:replace="~{fragments :: cell(
+                            ${row.quora()},
+                            ${row.entry().slug()},
+                            'QUORA',
+                            true)}"></td>
+
+                    <!-- Gumroad -->
+                    <td th:replace="~{fragments :: cell(
+                            ${row.gumroad()},
+                            ${row.entry().slug()},
+                            'GUMROAD',
+                            true)}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${rows != null and rows.isEmpty()}" class="empty">
+        No posts found in tracker.md. Check the configured path.
+    </div>
+
+</div>
+
+<script>
+    const EDITOR_URLS = {
+        HASHNODE: 'https://hashnode.com/draft/new',
+        MEDIUM:   'https://medium.com/new-story',
+        DEVTO:    'https://dev.to/new',
+        QUORA:    'https://www.quora.com/',
+        GUMROAD:  'https://gumroad.com/emails/new'
+    };
+
+    document.querySelectorAll('.btn-copy').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const slug     = btn.dataset.slug;
+            const platform = btn.dataset.platform;
+            try {
+                const response = await fetch(`/content/${slug}/${platform.toLowerCase()}`);
+                if (!response.ok) throw new Error('Server returned ' + response.status);
+                const text = await response.text();
+                await navigator.clipboard.writeText(text);
+
+                // Open the platform editor in a new tab
+                const editorUrl = EDITOR_URLS[platform];
+                if (editorUrl) window.open(editorUrl, '_blank');
+
+                btn.textContent = '✓ Copied!';
+                btn.disabled = true;
+
+                // Record as done in DB
+                const form = document.getElementById(`copy-form-${slug}-${platform}`);
+                if (form) form.submit();
+            } catch (e) {
+                alert('Copy failed: ' + e.message +
+                      '\n\nNote: clipboard access requires HTTPS or localhost.');
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Platform cell fragment.
+  Parameters:
+    pub          — PostPublication (may be null)
+    slug         — post slug string
+    platformName — Platform enum name string e.g. "LINKEDIN"
+    isCopy       — true for platforms without an API (Quora, Medium): shows Copy & Open button
+-->
+<td class="platform-cell" th:fragment="cell(pub, slug, platformName, isCopy)">
+
+    <!-- PUBLISHED with URL link -->
+    <a th:if="${pub != null
+               && pub.status.name() == 'PUBLISHED'
+               && pub.platformPostId != null
+               && pub.platformPostId.startsWith('http')}"
+       th:href="${pub.platformPostId}"
+       target="_blank"
+       class="badge badge-ok">&#10003; Published</a>
+
+    <!-- PUBLISHED without URL (LinkedIn URN / clipboard copy) -->
+    <span th:if="${pub != null
+                  && pub.status.name() == 'PUBLISHED'
+                  && (pub.platformPostId == null || !pub.platformPostId.startsWith('http'))}">
+        <span class="badge badge-ok" th:title="${pub.platformPostId}">&#10003; Done</span>
+        <form th:if="${isCopy}" method="post"
+              th:action="@{/reset/{s}/{p}(s=${slug},p=${platformName})}"
+              style="display:inline; margin-left:4px">
+            <button type="submit" class="btn-reset" title="Reset — mark as unpublished">&#8635;</button>
+        </form>
+    </span>
+
+    <!-- PUBLISHING — in progress -->
+    <span th:if="${pub != null && pub.status.name() == 'PUBLISHING'}"
+          class="badge badge-progress">&#8987; Posting&hellip;</span>
+
+    <!-- FAILED with error tooltip -->
+    <span th:if="${pub != null && pub.status.name() == 'FAILED'}"
+          class="badge badge-fail"
+          th:title="${#strings.abbreviate(pub.errorMessage, 200)}">&#10007; Failed</span>
+
+    <!-- Copy & Open button + hidden form (Quora, Medium — shown when PENDING or FAILED) -->
+    <span th:if="${isCopy
+                  && (pub == null
+                      || pub.status.name() == 'PENDING'
+                      || pub.status.name() == 'FAILED')}">
+        <button type="button"
+                class="btn-copy"
+                th:data-slug="${slug}"
+                th:data-platform="${platformName}">Copy &amp; Open</button>
+        <form th:id="'copy-form-' + ${slug} + '-' + ${platformName}"
+              method="post"
+              th:action="@{/publish/{s}/{p}(s=${slug},p=${platformName})}"
+              style="display:none"></form>
+    </span>
+
+    <!-- Regular platforms: Post button (shown when PENDING or FAILED) -->
+    <form th:if="${!isCopy
+                  && (pub == null
+                      || pub.status.name() == 'PENDING'
+                      || pub.status.name() == 'FAILED')}"
+          method="post"
+          th:action="@{/publish/{s}/{p}(s=${slug},p=${platformName})}">
+        <button type="submit" class="btn-post">Post</button>
+    </form>
+
+</td>
+
+</body>
+</html>
