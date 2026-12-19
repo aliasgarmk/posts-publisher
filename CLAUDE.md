@@ -4,20 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-`posts-publisher` is a Spring Boot 3.3.5 / Java 17 dashboard for publishing Markdown posts across LinkedIn, Hashnode, Dev.to, Medium, and Quora. It reads a `tracker.md` spreadsheet and a directory of `.md` content files (configured via env vars; defaults to `../../Future/` relative to the app). Publication state is persisted in a local H2 file database.
+`posts-publisher` is a Spring Boot 3.3.5 / Java 17 dashboard for publishing Markdown posts across LinkedIn, Hashnode, Dev.to, Medium, and Quora. It reads a `tracker.md` spreadsheet and a directory of `.md` content files (configured via env vars; defaults to `H:/My Drive/PostsPublisher`, a Google Drive for desktop folder). Publication state is kept in an in-memory H2 database that is loaded from and saved to the same folder. Keep app data out of local folders.
 
 ## Commands
 
 All commands run from `posts-publisher/`:
 
 ```bash
-# Build (skips tests — no tests exist yet)
-mvn package -DskipTests
+# Build and test
+mvn package
 
-# Run locally (app on :8080, H2 console at http://localhost:8080/h2-console)
+# Run locally (app on :8080; Google Drive for desktop must be running)
 mvn spring-boot:run
 
-# Build and run via Docker (host port 2707 → container 8080)
+# Build and run via Docker. Needs POSTS_DRIVE_FOLDER on a real disk (Drive set to "Mirror files"):
+# Docker sees a streamed drive (H:) as an empty folder.
 cp .env.example .env   # fill in credentials first
 docker compose up --build
 ```
@@ -28,7 +29,7 @@ API credentials are injected via environment variables. Copy `.env.example` to `
 
 The two path variables:
 - `POSTS_CONTENT_DIR` — directory containing the `.md` content files
-- `POSTS_TRACKER_FILE` — path to `tracker.md`
+- `POSTS_TRACKER_FILE` — path to `tracker.md` (defaults to `tracker.md` in the content dir)
 
 ## Architecture
 
@@ -76,7 +77,13 @@ Each platform implements `PlatformPublisher` (one `@Service` per enum value in `
 
 ### Database
 
-H2 file DB at `~/.posts-publisher/data`. Schema managed by `ddl-auto: update`. Single entity: `PostPublication` with a `UNIQUE (post_slug, platform)` constraint that enforces idempotency. `AUTO_SERVER=TRUE` lets the H2 console connect while the app is running.
+In-memory H2, stored as `posts-publisher-db.sql` in the content dir (`drive/` package). A live H2 file must not go there, because syncing an open database can corrupt it.
+- `DatabaseSnapshot.restoreInto()` loads it before Hibernate starts. A missing Drive folder or failed load stops startup, so an empty DB can never overwrite the real one.
+- `DatabaseSaver` is a servlet filter that saves after every non-GET request if the dump changed, retries every minute, and shows failures as a dashboard banner.
+- Run one instance at a time: a save is refused if anything else changed the file.
+- The H2 console is off because it writes a settings file to the home directory.
+
+Schema managed by `ddl-auto: update`. Single entity: `PostPublication` with a `UNIQUE (post_slug, platform)` constraint that enforces idempotency.
 
 ## Adding a new platform
 
