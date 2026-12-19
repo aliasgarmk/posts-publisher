@@ -17,13 +17,12 @@ services:
     expose:
       - "8080"                   # internal only — nginx proxies to this
     volumes:
-      # Mount the Future/ folder (content + tracker.md) into the container.
-      # Path is relative to this docker-compose.yml file.
+      # Google Drive for desktop folder: content, tracker.md and the database.
+      # Docker sees a streamed drive (H:) as an EMPTY folder, so there is no default. It needs a
+      # folder on a real disk: set Google Drive to "Mirror files", or run without Docker.
       - type: bind
-        source: ../../Future
+        source: ${POSTS_DRIVE_FOLDER:?set it to a mirrored Google Drive folder - a streamed H drive appears empty in Docker}
         target: /data/posts
-      # Persist H2 database across container restarts.
-      - h2-data:/root/.posts-publisher
     environment:
       POSTS_CONTENT_DIR: /data/posts
       POSTS_TRACKER_FILE: /data/posts/tracker.md
@@ -41,6 +40,3 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
-
-volumes:
-  h2-data:

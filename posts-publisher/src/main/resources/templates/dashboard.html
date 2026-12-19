@@ -155,6 +155,8 @@
 <div class="container">
 
     <!-- Tracker error banner -->
+    <div th:if="${@databaseSaver.lastError != null}" class="alert alert-error"
+         th:text="'Recent changes are not saved to Google Drive yet: ' + ${@databaseSaver.lastError}"></div>
     <div th:if="${errorMessage}" class="alert alert-error">
         <strong>Tracker Error &mdash;</strong>
         <span th:text="${errorMessage}"></span>

@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "posts")
 public class PostsProperties {
 
-    private String contentDir  = "../../Future";
-    private String trackerFile = "../../Future/tracker.md";
+    private String contentDir;
+    private String trackerFile;
 
     public String getContentDir()  { return contentDir; }
     public String getTrackerFile() { return trackerFile; }

@@ -1,6 +1,7 @@
 posts:
-  content-dir: ${POSTS_CONTENT_DIR:../../Future}
-  tracker-file: ${POSTS_TRACKER_FILE:../../Future/tracker.md}
+  # Google Drive for desktop folder (must already exist). Also holds posts-publisher-db.sql.
+  content-dir: ${POSTS_CONTENT_DIR:H:/My Drive/PostsPublisher}
+  tracker-file: ${POSTS_TRACKER_FILE:${posts.content-dir}/tracker.md}
 
 platforms:
   linkedin:
@@ -13,7 +14,8 @@ platforms:
 
 spring:
   datasource:
-    url: jdbc:h2:file:${user.home}/.posts-publisher/data;AUTO_SERVER=TRUE
+    # In memory only; loaded from and saved to posts-publisher-db.sql
+    url: jdbc:h2:mem:postspublisher;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
@@ -24,8 +26,7 @@ spring:
     show-sql: false
   h2:
     console:
-      enabled: true
-      path: /h2-console
+      enabled: false   # the console saves its settings to a file in the user's home directory
   thymeleaf:
     cache: false
 
